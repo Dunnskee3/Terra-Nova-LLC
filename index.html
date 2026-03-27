@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TerraNova Off-Grid | Infrastructure for the Independent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #2D5A27;
+    --green-light: #3a7232;
+    --green-dark: #1a3a16;
+    --sand: #D2B48C;
+    --sand-light: #e8d4b8;
+    --sand-dark: #b8945c;
+    --charcoal: #2C2C2C;
+    --charcoal-light: #3d3d3d;
+    --white: #F8F5F0;
+    --glass: rgba(45, 90, 39, 0.12);
+    --glass-sand: rgba(210, 180, 140, 0.1);
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; overflow-x: hidden; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--charcoal);
+    color: var(--white);
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--sand);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease, width 0.3s, height 0.3s, background 0.3s;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--sand);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease, width 0.3s, height 0.3s, opacity 0.3s;
+    opacity: 0.6;
+  }
+  body:hover .cursor { opacity: 1; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    padding: 1.2rem 3rem;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(28, 28, 28, 0.55);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(210, 180, 140, 0.15);
+    transition: all 0.4s ease;
+  }
+  nav.scrolled {
+    padding: 0.8rem 3rem;
+    background: rgba(20, 20, 20, 0.85);
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 0.8rem;
+    text-decoration: none;
+  }
+  .nav-logo svg { width: 36px; height: 36px; }
+  .nav-logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.05em;
+    color: var(--white);
+  }
+  .nav-logo-text span { color: var(--sand); }
+  .nav-links {
+    display: flex; gap: 2.5rem; list-style: none;
+    align-items: center;
+  }
+  .nav-links a {
+    color: rgba(248,245,240,0.75);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -4px; left: 0; right: 0;
+    height: 1px; background: var(--sand);
+    transform: scaleX(0); transition: transform 0.3s;
+  }
+  .nav-links a:hover { color: var(--sand); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .nav-cta {
+    background: var(--green);
+    color: var(--white) !important;
+    padding: 0.6rem 1.5rem;
+    border-radius: 3px;
+    border: 1px solid var(--green-light);
+    transition: all 0.3s !important;
+    animation: breatheGlow 3s ease-in-out infinite;
+  }
+  .nav-cta::after { display: none !important; }
+  .nav-cta:hover {
+    background: var(--green-light) !important;
+    box-shadow: 0 0 24px rgba(45,90,39,0.6) !important;
+    transform: translateY(-1px);
+  }
+
+  /* SPLASH SCREEN */
+  #splash {
+    position: fixed; inset: 0; z-index: 900;
+    background: var(--charcoal);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    animation: splashExit 0.8s ease 3.2s forwards;
+    pointer-events: none;
+  }
+  .splash-shutter {
+    position: absolute; inset: 0;
+    background: var(--green-dark);
+    clip-path: inset(50% 50% 50% 50%);
+    animation: shutterOpen 1.2s cubic-bezier(0.77,0,0.175,1) 0.3s forwards;
+  }
+  .splash-video-wrap {
+    position: absolute; inset: 0; overflow: hidden;
+    opacity: 0;
+    animation: fadeIn 0.8s ease 1.6s forwards;
+  }
+  .splash-video-wrap video {
+    width: 100%; height: 100%; object-fit: cover;
+    filter: brightness(0.45);
+  }
+  .splash-logo-wrap {
+    position: relative; z-index: 10;
+    text-align: center;
+    opacity: 0;
+    transform: scale(0.8);
+    animation: logoReveal 1s cubic-bezier(0.34,1.56,0.64,1) 1.8s forwards;
+  }
+  .splash-logo-wrap img {
+    width: 220px; height: auto;
+    filter: drop-shadow(0 0 40px rgba(45,90,39,0.5));
+  }
+  .splash-tagline {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--sand);
+    margin-top: 1.2rem;
+    opacity: 0;
+    animation: fadeIn 0.8s ease 2.4s forwards;
+  }
+  .splash-progress {
+    position: absolute; bottom: 0; left: 0;
+    height: 2px; background: var(--sand);
+    animation: progress 3s linear forwards;
+  }
+
+  @keyframes shutterOpen {
+    to { clip-path: inset(0% 0% 0% 0%); }
+  }
+  @keyframes logoReveal {
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes fadeIn {
+    to { opacity: 1; }
+  }
+  @keyframes splashExit {
+    to { opacity: 0; pointer-events: none; visibility: hidden; }
+  }
+  @keyframes progress {
+    from { width: 0; }
+    to { width: 100%; }
+  }
+
+  /* HERO */
+  #hero {
+    position: relative; min-height: 100vh;
+    display: flex; align-items: center;
+    overflow: hidden;
+  }
+  .hero-video-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #0d1f0c 0%, #1a3316 40%, #2a2010 100%);
+    z-index: 0;
+  }
+  /* Animated terrain texture */
+  .hero-video-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(ellipse at 30% 60%, rgba(45,90,39,0.35) 0%, transparent 55%),
+      radial-gradient(ellipse at 75% 30%, rgba(210,180,140,0.12) 0%, transparent 50%);
+    animation: ambientShift 8s ease-in-out infinite alternate;
+  }
+  .hero-video-bg::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* Circuit grid overlay */
+  .hero-grid {
+    position: absolute; inset: 0; z-index: 1;
+    background-image:
+      linear-gradient(rgba(45,90,39,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(45,90,39,0.08) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse at center, transparent 30%, black 100%);
+  }
+
+  .hero-content {
+    position: relative; z-index: 10;
+    max-width: 1400px; margin: 0 auto;
+    padding: 0 3rem;
+    padding-top: 8rem;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--sand);
+    margin-bottom: 1.5rem;
+    opacity: 0; transform: translateY(20px);
+    animation: slideUp 0.7s ease 3.4s forwards;
+  }
+  .hero-eyebrow span {
+    display: inline-block; width: 40px; height: 1px;
+    background: var(--sand);
+  }
+  .hero-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 12vw, 10rem);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    color: var(--white);
+    margin-bottom: 0.5rem;
+    opacity: 0; transform: translateY(40px);
+    animation: slideUp 0.9s cubic-bezier(0.16,1,0.3,1) 3.5s forwards;
+  }
+  .hero-headline em {
+    font-style: normal;
+    -webkit-text-stroke: 2px var(--sand);
+    color: transparent;
+  }
+  .hero-sub {
+    font-size: clamp(1rem, 1.8vw, 1.2rem);
+    color: rgba(248,245,240,0.7);
+    max-width: 560px;
+    line-height: 1.7;
+    font-weight: 300;
+    margin-bottom: 3rem;
+    opacity: 0; transform: translateY(30px);
+    animation: slideUp 0.8s ease 3.7s forwards;
+  }
+  .hero-btns {
+    display: flex; gap: 1.2rem; flex-wrap: wrap;
+    opacity: 0; transform: translateY(20px);
+    animation: slideUp 0.7s ease 3.9s forwards;
+  }
+  .btn-primary {
+    background: var(--green);
+    color: var(--white);
+    padding: 1rem 2.5rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 3px;
+    border: 1px solid var(--green-light);
+    cursor: none;
+    animation: breatheGlow 3s ease-in-out infinite;
+    transition: all 0.3s;
+    display: inline-block;
+  }
+  .btn-primary:hover {
+    background: var(--green-light);
+    box-shadow: 0 0 35px rgba(45,90,39,0.7), 0 0 70px rgba(45,90,39,0.3);
+    transform: translateY(-2px);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--white);
+    padding: 1rem 2.5rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 3px;
+    border: 1px solid rgba(248,245,240,0.3);
+    cursor: none;
+    transition: all 0.3s;
+    display: inline-block;
+  }
+  .btn-secondary:hover {
+    border-color: var(--sand);
+    color: var(--sand);
+    background: rgba(210,180,140,0.08);
+  }
+
+  /* Scroll indicator */
+  .scroll-indicator {
+    position: absolute; bottom: 2.5rem; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    opacity: 0;
+    animation: fadeIn 1s ease 4.5s forwards;
+  }
+  .scroll-indicator span {
+    font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: rgba(248,245,240,0.4);
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--sand), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes scrollPulse {
+    0%,100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.5); opacity: 0.4; }
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    background: var(--green-dark);
+    border-top: 1px solid rgba(210,180,140,0.2);
+    border-bottom: 1px solid rgba(210,180,140,0.2);
+    padding: 1.8rem 3rem;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+  }
+  .stat-item {
+    flex: 1; max-width: 260px;
+    text-align: center;
+    padding: 0 2rem;
+    border-right: 1px solid rgba(210,180,140,0.2);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem;
+    color: var(--sand);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(248,245,240,0.5);
+    margin-top: 0.3rem;
+  }
+
+  /* SECTIONS GENERAL */
+  section { padding: 8rem 3rem; }
+  .container { max-width: 1300px; margin: 0 auto; }
+  .section-tag {
+    display: inline-flex; align-items: center; gap: 0.75rem;
+    font-size: 0.68rem; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--sand); margin-bottom: 1.2rem;
+  }
+  .section-tag::before {
+    content: '';
+    display: inline-block; width: 28px; height: 1px;
+    background: var(--sand);
+  }
+  .section-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 6vw, 5rem);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ABOUT */
+  #about { background: var(--charcoal); }
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+  }
+  .about-visual {
+    position: relative;
+  }
+  .about-img-frame {
+    position: relative;
+    background: linear-gradient(135deg, var(--green-dark) 0%, #1c3a18 100%);
+    border-radius: 4px;
+    overflow: hidden;
+    aspect-ratio: 4/5;
+    border: 1px solid rgba(45,90,39,0.4);
+  }
+  .about-img-frame::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 60% 40%, rgba(210,180,140,0.15) 0%, transparent 60%),
+      radial-gradient(circle at 20% 80%, rgba(45,90,39,0.4) 0%, transparent 50%);
+  }
+  .about-img-content {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 1.5rem;
+    padding: 3rem;
+  }
+  /* Circuit tree SVG large */
+  .about-tree-icon svg {
+    width: 180px; height: 180px;
+    filter: drop-shadow(0 0 30px rgba(45,90,39,0.5));
+  }
+  .about-coords {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: var(--sand);
+    text-align: center;
+    line-height: 2;
+    border: 1px solid rgba(210,180,140,0.25);
+    padding: 0.75rem 1.5rem;
+    border-radius: 3px;
+    background: rgba(210,180,140,0.05);
+  }
+  .about-badge {
+    position: absolute;
+    bottom: -1.5rem; right: -1.5rem;
+    width: 100px; height: 100px;
+    background: var(--sand);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 1rem;
+  }
+  .about-badge span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem; color: var(--charcoal);
+    line-height: 1;
+  }
+  .about-badge small {
+    font-size: 0.55rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--charcoal);
+  }
+  .about-text p {
+    font-size: 1rem;
+    line-height: 1.9;
+    color: rgba(248,245,240,0.7);
+    margin-bottom: 1.5rem;
+    font-weight: 300;
+  }
+  .about-text p strong { color: var(--sand); font-weight: 500; }
+
+  /* SHOP */
+  #shop { background: #222222; }
+  .shop-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 4rem; flex-wrap: wrap; gap: 2rem;
+  }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(45,90,39,0.3);
+    border: 1px solid rgba(45,90,39,0.6);
+    border-radius: 2rem;
+    padding: 0.4rem 1rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #6dba67;
+  }
+  .live-dot {
+    width: 7px; height: 7px;
+    background: #6dba67;
+    border-radius: 50%;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes livePulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.75); }
+  }
+
+  .shop-categories {
+    display: flex; gap: 0.75rem; margin-bottom: 2.5rem; flex-wrap: wrap;
+  }
+  .cat-btn {
+    background: transparent;
+    border: 1px solid rgba(248,245,240,0.2);
+    color: rgba(248,245,240,0.6);
+    padding: 0.5rem 1.4rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-radius: 3px;
+    cursor: none;
+    transition: all 0.3s;
+  }
+  .cat-btn:hover, .cat-btn.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--white);
+  }
+
+  .shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+  }
+  .product-card {
+    position: relative;
+    background: rgba(45,90,39,0.07);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(210,180,140,0.15);
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: none;
+    transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+    group: true;
+  }
+  .product-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(210,180,140,0.4);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 30px rgba(45,90,39,0.2);
+  }
+  .product-img {
+    aspect-ratio: 16/10;
+    background: linear-gradient(135deg, #1a3316 0%, #2a2010 100%);
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .product-img-icon {
+    font-size: 4rem;
+    filter: grayscale(30%);
+    transition: transform 0.5s ease;
+  }
+  .product-card:hover .product-img-icon { transform: scale(1.1); }
+  .product-img::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(28,28,28,0.8) 0%, transparent 60%);
+    z-index: 1;
+  }
+  .product-category-tag {
+    position: absolute; top: 1rem; left: 1rem; z-index: 2;
+    background: rgba(45,90,39,0.7);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(45,90,39,0.8);
+    color: var(--white);
+    padding: 0.3rem 0.8rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-radius: 2px;
+  }
+  .product-body {
+    padding: 1.5rem;
+    position: relative;
+  }
+  .product-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    color: var(--white);
+  }
+  .product-desc {
+    font-size: 0.82rem;
+    color: rgba(248,245,240,0.55);
+    line-height: 1.6;
+    margin-bottom: 1.2rem;
+    font-weight: 300;
+  }
+  .product-footer {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .product-price {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    color: var(--sand);
+    display: flex; align-items: baseline; gap: 0.3rem;
+  }
+  .product-price small {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.7rem;
+    color: rgba(210,180,140,0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .product-buy-btn {
+    background: var(--green);
+    color: var(--white);
+    border: none;
+    padding: 0.6rem 1.2rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-radius: 3px;
+    cursor: none;
+    text-decoration: none;
+    transition: all 0.3s;
+    display: inline-block;
+    animation: breatheGlow 3s ease-in-out infinite;
+  }
+  .product-buy-btn:hover {
+    background: var(--green-light);
+    box-shadow: 0 0 20px rgba(45,90,39,0.6);
+    transform: translateY(-1px);
+  }
+  .shop-cta-bar {
+    text-align: center;
+    margin-top: 3rem;
+    padding: 2.5rem;
+    border: 1px solid rgba(210,180,140,0.2);
+    border-radius: 6px;
+    background: rgba(45,90,39,0.08);
+  }
+  .shop-cta-bar p {
+    color: rgba(248,245,240,0.6);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* WHY TERRANOVA */
+  #why { background: var(--green-dark); overflow: hidden; }
+  .why-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 4rem;
+  }
+  .why-card {
+    background: rgba(255,255,255,0.03);
+    padding: 3rem 2.5rem;
+    border: 1px solid rgba(210,180,140,0.1);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s;
+  }
+  .why-card:hover {
+    background: rgba(210,180,140,0.06);
+    border-color: rgba(210,180,140,0.3);
+  }
+  .why-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 0;
+    background: var(--sand);
+    transition: height 0.4s ease;
+  }
+  .why-card:hover::before { height: 100%; }
+  .why-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: rgba(210,180,140,0.12);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+  .why-icon {
+    font-size: 2rem;
+    margin-bottom: 1.2rem;
+    display: block;
+  }
+  .why-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: var(--sand);
+  }
+  .why-desc {
+    font-size: 0.88rem;
+    color: rgba(248,245,240,0.6);
+    line-height: 1.75;
+    font-weight: 300;
+  }
+
+  /* CONTACT */
+  #contact {
+    background: var(--charcoal);
+    border-top: 1px solid rgba(210,180,140,0.1);
+  }
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+  }
+  .contact-left .section-headline {
+    font-size: clamp(2.5rem, 5vw, 4rem);
+  }
+  .contact-left p {
+    color: rgba(248,245,240,0.55);
+    font-size: 0.95rem;
+    line-height: 1.8;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+  .contact-phone {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.5rem;
+    color: var(--sand);
+    letter-spacing: 0.05em;
+    display: block;
+    text-decoration: none;
+    transition: color 0.3s;
+    margin-bottom: 0.5rem;
+  }
+  .contact-phone:hover { color: var(--white); }
+  .contact-phone-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(248,245,240,0.35);
+    margin-bottom: 2rem;
+    display: block;
+  }
+  .contact-form {
+    background: rgba(45,90,39,0.08);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(210,180,140,0.15);
+    border-radius: 6px;
+    padding: 2.5rem;
+  }
+  .form-group {
+    margin-bottom: 1.2rem;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(248,245,240,0.5);
+    margin-bottom: 0.5rem;
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(210,180,140,0.2);
+    border-radius: 3px;
+    padding: 0.85rem 1rem;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    border-color: var(--green-light);
+    background: rgba(45,90,39,0.1);
+  }
+  .form-group select option { background: var(--charcoal); }
+  .form-group textarea { height: 110px; resize: none; }
+  .form-submit {
+    width: 100%;
+    background: var(--green);
+    color: var(--white);
+    border: none;
+    padding: 1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border-radius: 3px;
+    cursor: none;
+    transition: all 0.3s;
+    animation: breatheGlow 3s ease-in-out infinite;
+  }
+  .form-submit:hover {
+    background: var(--green-light);
+    box-shadow: 0 0 30px rgba(45,90,39,0.6);
+  }
+  .form-success {
+    display: none;
+    text-align: center;
+    padding: 1rem;
+    color: #6dba67;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--green-dark);
+    border-top: 1px solid rgba(210,180,140,0.15);
+    padding: 4rem 3rem 2rem;
+  }
+  .footer-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 4rem;
+    margin-bottom: 3rem;
+    padding-bottom: 3rem;
+    border-bottom: 1px solid rgba(210,180,140,0.1);
+  }
+  .footer-brand .nav-logo-text {
+    font-size: 1.8rem;
+    display: block;
+    margin-bottom: 1rem;
+  }
+  .footer-brand p {
+    font-size: 0.85rem;
+    color: rgba(248,245,240,0.5);
+    line-height: 1.7;
+    max-width: 300px;
+    font-weight: 300;
+  }
+  .footer-col h4 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--sand);
+    margin-bottom: 1.5rem;
+  }
+  .footer-col ul { list-style: none; }
+  .footer-col ul li {
+    margin-bottom: 0.7rem;
+  }
+  .footer-col ul li a {
+    color: rgba(248,245,240,0.5);
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: color 0.3s;
+  }
+  .footer-col ul li a:hover { color: var(--sand); }
+  .footer-socials {
+    display: flex; gap: 0.75rem; margin-top: 1.5rem;
+  }
+  .social-btn {
+    width: 38px; height: 38px;
+    border: 1px solid rgba(210,180,140,0.25);
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(248,245,240,0.5);
+    text-decoration: none;
+    font-size: 0.85rem;
+    transition: all 0.3s;
+    cursor: none;
+  }
+  .social-btn:hover {
+    border-color: var(--sand);
+    color: var(--sand);
+    background: rgba(210,180,140,0.1);
+  }
+  .footer-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-bottom p {
+    font-size: 0.75rem;
+    color: rgba(248,245,240,0.3);
+    letter-spacing: 0.05em;
+  }
+
+  /* ANIMATIONS */
+  @keyframes breatheGlow {
+    0%,100% { box-shadow: 0 0 10px rgba(45,90,39,0.3); }
+    50% { box-shadow: 0 0 25px rgba(45,90,39,0.6), 0 0 50px rgba(45,90,39,0.2); }
+  }
+  @keyframes slideUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-50px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(50px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes ambientShift {
+    0% { opacity: 0.8; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.05); }
+  }
+  @keyframes floatUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCROLL ANIMATIONS */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16,1,0.3,1);
+  }
+  .reveal.from-left {
+    transform: translateX(-50px);
+  }
+  .reveal.from-right {
+    transform: translateX(50px);
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translate(0);
+  }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+  .reveal-delay-5 { transition-delay: 0.5s; }
+
+  /* MOBILE */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .mobile-menu-btn {
+      display: flex;
+      flex-direction: column; gap: 5px;
+      cursor: none; background: none; border: none; padding: 4px;
+    }
+    .mobile-menu-btn span {
+      display: block; width: 24px; height: 1.5px; background: var(--white);
+      transition: all 0.3s;
+    }
+    section { padding: 5rem 1.5rem; }
+    .hero-content { padding: 0 1.5rem; padding-top: 7rem; }
+    .about-grid, .contact-grid { grid-template-columns: 1fr; gap: 3rem; }
+    .why-grid { grid-template-columns: 1fr; gap: 0; }
+    .stats-bar { flex-wrap: wrap; padding: 1.5rem; }
+    .stat-item { border-right: none; border-bottom: 1px solid rgba(210,180,140,0.15); padding-bottom: 1rem; margin-bottom: 1rem; }
+    .footer-top { grid-template-columns: 1fr; gap: 2rem; }
+    .shop-header { flex-direction: column; align-items: flex-start; }
+  }
+
+  @media (min-width: 901px) {
+    .mobile-menu-btn { display: none; }
+  }
+
+  /* MOBILE NAV */
+  .mobile-nav {
+    display: none;
+    position: fixed; inset: 0; z-index: 990;
+    background: rgba(20,20,20,0.98);
+    backdrop-filter: blur(20px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+  }
+  .mobile-nav.open { display: flex; }
+  .mobile-nav a {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    color: var(--white);
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    transition: color 0.3s;
+  }
+  .mobile-nav a:hover { color: var(--sand); }
+  .mobile-nav-close {
+    position: absolute; top: 1.5rem; right: 1.5rem;
+    background: none; border: none; color: var(--white);
+    font-size: 1.5rem; cursor: none;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 9000;
+    background: var(--green);
+    color: var(--white);
+    padding: 1rem 1.5rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    border: 1px solid var(--green-light);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Decorative line */
+  .deco-line {
+    display: flex; align-items: center; gap: 1.5rem; margin-bottom: 4rem;
+  }
+  .deco-line::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: linear-gradient(to right, rgba(210,180,140,0.3), transparent);
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Message sent! We'll be in touch soon.</div>
+
+<!-- MOBILE NAV -->
+<div class="mobile-nav" id="mobileNav">
+  <button class="mobile-nav-close" id="mobileNavClose" onclick="toggleMobileNav()">✕</button>
+  <a href="#hero" onclick="toggleMobileNav()">Home</a>
+  <a href="#shop" onclick="toggleMobileNav()">Shop</a>
+  <a href="#about" onclick="toggleMobileNav()">About</a>
+  <a href="#why" onclick="toggleMobileNav()">Why Us</a>
+  <a href="#contact" onclick="toggleMobileNav()">Contact</a>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">
+    <!-- Inline SVG logo mimicking the pine tree circuit board -->
+    <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="30,4 52,42 8,42" stroke="#2D5A27" stroke-width="2.5" fill="none"/>
+      <polygon points="30,18 46,42 14,42" fill="#1a3316"/>
+      <line x1="30" y1="42" x2="30" y2="56" stroke="#2D5A27" stroke-width="3"/>
+      <line x1="24" y1="56" x2="36" y2="56" stroke="#2D5A27" stroke-width="2"/>
+      <!-- circuit nodes -->
+      <circle cx="30" cy="20" r="2.5" fill="#D2B48C"/>
+      <line x1="30" y1="20" x2="22" y2="28" stroke="#D2B48C" stroke-width="1.5"/>
+      <line x1="30" y1="20" x2="38" y2="28" stroke="#2D5A27" stroke-width="1.5"/>
+      <circle cx="22" cy="28" r="2" fill="#2D5A27"/>
+      <circle cx="38" cy="28" r="2" fill="#2D5A27"/>
+      <line x1="22" y1="28" x2="18" y2="35" stroke="#2D5A27" stroke-width="1.2"/>
+      <line x1="38" y1="28" x2="42" y2="35" stroke="#2D5A27" stroke-width="1.2"/>
+      <circle cx="18" cy="35" r="1.8" fill="#D2B48C"/>
+      <circle cx="42" cy="35" r="1.8" fill="#D2B48C"/>
+    </svg>
+    <span class="nav-logo-text">Terra<span>Nova</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#shop">Shop</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#why">Why Us</a></li>
+    <li><a href="#contact">Contact</a></li>
+    <li><a href="#shop" class="nav-cta">Shop Now</a></li>
+  </ul>
+  <button class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+  <div class="splash-shutter"></div>
+  <div class="splash-video-wrap">
+    <!-- Animated background stands in for video -->
+    <div style="width:100%;height:100%;background:linear-gradient(135deg,#0d2409 0%,#1a3a16 40%,#2a1e0a 100%);animation:ambientShift 4s ease-in-out infinite alternate;"></div>
+  </div>
+  <div class="splash-logo-wrap">
+    <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:200px">
+      <!-- Large pine tree outline -->
+      <polygon points="100,10 175,140 25,140" stroke="#2D5A27" stroke-width="4" fill="none"/>
+      <polygon points="100,50 160,140 40,140" fill="rgba(26,51,22,0.6)"/>
+      <!-- Trunk -->
+      <rect x="88" y="140" width="24" height="50" fill="#2D5A27" rx="2"/>
+      <!-- Circuit traces -->
+      <line x1="100" y1="55" x2="75" y2="85" stroke="#D2B48C" stroke-width="2"/>
+      <line x1="100" y1="55" x2="125" y2="85" stroke="#2D5A27" stroke-width="2"/>
+      <line x1="75" y1="85" x2="62" y2="108" stroke="#2D5A27" stroke-width="1.5"/>
+      <line x1="125" y1="85" x2="138" y2="108" stroke="#D2B48C" stroke-width="1.5"/>
+      <line x1="62" y1="108" x2="55" y2="128" stroke="#2D5A27" stroke-width="1.5"/>
+      <line x1="138" y1="108" x2="145" y2="128" stroke="#2D5A27" stroke-width="1.5"/>
+      <!-- Nodes -->
+      <circle cx="100" cy="55" r="5" fill="#D2B48C"/>
+      <circle cx="75" cy="85" r="4" fill="#2D5A27"/>
+      <circle cx="125" cy="85" r="4" fill="#2D5A27"/>
+      <circle cx="62" cy="108" r="3.5" fill="#D2B48C"/>
+      <circle cx="138" cy="108" r="3.5" fill="#D2B48C"/>
+      <circle cx="55" cy="128" r="3" fill="#2D5A27"/>
+      <circle cx="145" cy="128" r="3" fill="#2D5A27"/>
+      <!-- Mountain base -->
+      <polygon points="30,140 100,100 170,140" stroke="#D2B48C" stroke-width="2" fill="none" opacity="0.5"/>
+    </svg>
+    <div style="margin-top:1rem;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:0.1em;color:#F8F5F0;line-height:1;">TERRANOVA</div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:0.3em;color:#2D5A27;line-height:1;">OFF-GRID</div>
+    </div>
+    <p class="splash-tagline">Infrastructure for the Independent</p>
+  </div>
+  <div class="splash-progress"></div>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-video-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content" style="width:100%;">
+    <p class="hero-eyebrow"><span></span>Bakersfield, CA · Serving Pioneers Nationwide</p>
+    <h1 class="hero-headline">Built<br>for the<br><em>Bold.</em></h1>
+    <p class="hero-sub">Essential off-grid infrastructure for land owners. Solar, Sanitation, and Survival comfort — delivered anywhere in America.</p>
+    <div class="hero-btns">
+      <a href="#shop" class="btn-primary">Shop Essential Gear</a>
+      <a href="#about" class="btn-secondary">Learn About Us</a>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item reveal">
+    <div class="stat-num" data-count="500">0</div>
+    <div class="stat-label">Homesteads Equipped</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-1">
+    <div class="stat-num" data-count="48">0</div>
+    <div class="stat-label">States Served</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-2">
+    <div class="stat-num" data-count="98">0</div>
+    <div class="stat-label">% Satisfaction Rate</div>
+  </div>
+  <div class="stat-item reveal reveal-delay-3">
+    <div class="stat-num" data-count="6">0</div>
+    <div class="stat-label">Years in Business</div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-visual reveal from-left">
+        <div class="about-img-frame">
+          <div class="about-img-content">
+            <div class="about-tree-icon">
+              <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="100,10 175,140 25,140" stroke="#2D5A27" stroke-width="3" fill="none"/>
+                <polygon points="100,50 160,140 40,140" fill="rgba(45,90,39,0.3)"/>
+                <rect x="88" y="140" width="24" height="50" fill="#2D5A27" rx="2"/>
+                <line x1="100" y1="55" x2="75" y2="85" stroke="#D2B48C" stroke-width="2"/>
+                <line x1="100" y1="55" x2="125" y2="85" stroke="#2D5A27" stroke-width="2"/>
+                <line x1="75" y1="85" x2="62" y2="108" stroke="#2D5A27" stroke-width="1.5"/>
+                <line x1="125" y1="85" x2="138" y2="108" stroke="#D2B48C" stroke-width="1.5"/>
+                <line x1="62" y1="108" x2="55" y2="128" stroke="#2D5A27" stroke-width="1.5"/>
+                <line x1="138" y1="108" x2="145" y2="128" stroke="#2D5A27" stroke-width="1.5"/>
+                <circle cx="100" cy="55" r="5" fill="#D2B48C"/>
+                <circle cx="75" cy="85" r="4" fill="#2D5A27"/>
+                <circle cx="125" cy="85" r="4" fill="#2D5A27"/>
+                <circle cx="62" cy="108" r="3.5" fill="#D2B48C"/>
+                <circle cx="138" cy="108" r="3.5" fill="#D2B48C"/>
+                <circle cx="55" cy="128" r="3" fill="#2D5A27"/>
+                <circle cx="145" cy="128" r="3" fill="#2D5A27"/>
+                <polygon points="30,140 100,100 170,140" stroke="#D2B48C" stroke-width="1.5" fill="none" opacity="0.4"/>
+              </svg>
+            </div>
+            <div class="about-coords">
+              35.3733° N, 119.0187° W<br>
+              Bakersfield, California<br>
+              <span style="color:rgba(248,245,240,0.4);font-size:0.6rem;">Homestead Infrastructure HQ</span>
+            </div>
+          </div>
+        </div>
+        <div class="about-badge">
+          <span>Est.</span>
+          <span>2019</span>
+          <small>Baker&shy;sfield CA</small>
+        </div>
+      </div>
+      <div class="about-text reveal from-right">
+        <p class="section-tag">Our Story</p>
+        <h2 class="section-headline">Based in<br>Bakersfield.<br><span style="color:var(--sand);">Built for<br>Everywhere.</span></h2>
+        <p>At TerraNova Off-Grid, we believe that <strong>"off the grid" shouldn't mean "out of comfort."</strong> Based out of Bakersfield, California, we serve a growing community of modern pioneers, homesteaders, and land owners who are carving out their own path.</p>
+        <p>We don't just sell products; we provide the <strong>backbone of your homestead.</strong> By sourcing high-performance, durable technology—from solar arrays to specialized sanitation—we ensure your land is as functional as it is free.</p>
+        <p>Whether you're developing a tiny home in the high desert or a cabin in the mountains, <strong>we deliver the gear to get you there.</strong></p>
+        <div style="display:flex;gap:2rem;margin-top:2.5rem;flex-wrap:wrap;">
+          <a href="#contact" class="btn-primary" style="font-size:0.78rem;padding:0.85rem 2rem;">Get In Touch</a>
+          <a href="#shop" class="btn-secondary" style="font-size:0.78rem;padding:0.85rem 2rem;">Browse Shop</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SHOP -->
+<section id="shop">
+  <div class="container">
+    <div class="shop-header">
+      <div>
+        <p class="section-tag">Essential Gear</p>
+        <h2 class="section-headline reveal">The<br><span style="color:var(--sand);">Shop</span></h2>
+      </div>
+      <div style="text-align:right;">
+        <div class="live-badge">
+          <div class="live-dot"></div>
+          Live Alibaba Inventory Sync
+        </div>
+        <p style="font-size:0.75rem;color:rgba(248,245,240,0.4);margin-top:0.5rem;">Prices update in real-time</p>
+      </div>
+    </div>
+
+    <!-- Category filter -->
+    <div class="shop-categories reveal">
+      <button class="cat-btn active" onclick="filterProducts('all', this)">All Products</button>
+      <button class="cat-btn" onclick="filterProducts('solar', this)">Solar & Power</button>
+      <button class="cat-btn" onclick="filterProducts('water', this)">Water & Sanitation</button>
+      <button class="cat-btn" onclick="filterProducts('climate', this)">Climate Control</button>
+    </div>
+
+    <div class="shop-grid" id="shopGrid">
+      <!-- Solar -->
+      <div class="product-card reveal" data-category="solar">
+        <div class="product-img">
+          <span class="product-img-icon">☀️</span>
+          <div class="product-category-tag">Solar & Power</div>
+        </div>
+        <div class="product-body">
+          <h3 class="product-name">Bifacial Solar Panel Array</h3>
+          <p class="product-desc">High-efficiency dual-sided capture for total power autonomy. 400W output per panel, weather-sealed for any climate.</p>
+          <div class="product-footer">
+            <div class="product-price">$649 <small>/ panel</small></div>
+            <a href="https://www.alibaba.com/trade/search?SearchText=bifacial+solar+panel+400w" target="_blank" class="product-buy-btn">View on Alibaba</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="product-card reveal reveal-delay-1" data-category="solar">
+        <div class="product-img" style="background:linear-gradient(135deg,#1a2a1a,#0f1f0f)">
+          <span class="product-img-icon">🔋</span>
+          <div class="product-category-tag">Solar & Power</div>
+        </div>
+        <div class="product-body">
+          <h3 class="product-name">LiFePO4 Battery Storage Bank</h3>
+          <p class="product-desc">Keep the lights on long after the sun goes down. 100Ah–300Ah deep cycle lithium iron phosphate cells.</p>
+          <div class="product-footer">
+            <div class="product-price">$899 <small>/ unit</small></div>
+            <a href="https://www.alibaba.com/trade/search?SearchText=lifepo4+battery+bank+100ah+off+grid" target="_blank" class="product-buy-btn">View on Alibaba</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Water -->
+      <div class="product-card reveal reveal-delay-2" data-category="water">
+        <div class="product-img" style="background:linear-gradient(135deg,#1a2830,#0f1a20)">
+          <span class="product-img-icon">🚽</span>
+          <div class="product-category-tag">Water & Sanitation</div>
+        </div>
+        <div class="product-body">
+          <h3 class="product-name">Composting Toilet System</h3>
+          <p class="product-desc">Eco-friendly, waterless sanitation designed for remote sites. No plumbing required. NSF & CE certified.</p>
+          <div class="product-footer">
+            <div class="product-price">$749 <small>/ unit</small></div>
+            <a href="https://www.alibaba.com/trade/search?SearchText=composting+toilet+off+grid" target="_blank" class="product-buy-btn">View on Alibaba</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="product-card reveal reveal-delay-3" data-category="water">
+        <div class="product-img" style="background:linear-gradient(135deg,#152a2a,#0f2020)">
+          <span class="product-img-icon">🚿</span>
+          <div class="product-category-tag">Water & Sanitation</div>
+        </div>
+        <div class="product-body">
+          <h3 class="product-name">Off-Grid Rainfall Shower</h3>
+          <p class="product-desc">High-pressure hygiene without city plumbing. Solar-heated water system with pump and storage tank included.</p>
+          <div class="product-footer">
+            <div class="product-price">$429 <small>/ kit</small></div>
+            <a href="https://www.alibaba.com/trade/search?SearchText=off+grid+outdoor+shower+solar" target="_blank" class="product-buy-btn">View on Alibaba</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Climate -->
+      <div class="product-card reveal reveal-delay-1" data-category="climate">
+        <div class="product-img" style="background:linear-gradient(135deg,#1a1a2a,#0f0f20)">
+          <span class="product-img-icon">❄️</span>
+          <div class="product-category-tag">Climate Control</div>
+        </div>
+        <div class="product-body">
+          <h3 class="product-name">Low-Wattage Mini-Split AC</h3>
+          <p class="product-desc">Stay cool in the California heat without draining your battery bank. 9,000 BTU DC inverter, 48V compatible.</p>
+          <div class="product-footer">
+            <div class="product-price">$1,199 <small>/ unit</small></div>
+            <a href="https://www.alibaba.com/trade/search?SearchText=low+wattage+dc+inverter+mini+split+off+grid" target="_blank" class="product-buy-btn">View on Alibaba</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="product-card reveal reveal-delay-2" data-category="climate">
+        <div class="product-img" style="background:linear-gradient(135deg,#1f1a10,#2a2008)">
+          <span class="product-img-icon">🌬️</span>
+          <div class="product-category-tag">Climate Control</div>
+        </div>
+        <div class="product-body">
+          <h3 class="product-name">Insulated Venting System</h3>
+          <p class="product-desc">Essential airflow for small-structure living. Prevents moisture buildup, energy-efficient passive design.</p>
+          <div class="product-footer">
+            <div class="product-price">$289 <small>/ kit</small></div>
+            <a href="https://www.alibaba.com/trade/search?SearchText=insulated+ventilation+system+tiny+home" target="_blank" class="product-buy-btn">View on Alibaba</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shop-cta-bar reveal">
+      <p>Our full live inventory is synced directly from vetted Alibaba suppliers. Browse hundreds of additional products curated for off-grid living.</p>
+      <a href="https://www.alibaba.com/trade/search?SearchText=off+grid+solar+homestead" target="_blank" class="btn-primary">View Live Inventory on Alibaba ↗</a>
+    </div>
+  </div>
+</section>
+
+<!-- WHY TERRANOVA -->
+<section id="why">
+  <div class="container">
+    <div class="deco-line reveal">
+      <p class="section-tag" style="margin:0;">Why TerraNova</p>
+    </div>
+    <h2 class="section-headline reveal" style="max-width:600px;margin-bottom:0.5rem;">The TerraNova<br><span style="color:var(--sand);">Advantage</span></h2>
+    <p class="reveal" style="color:rgba(248,245,240,0.5);font-size:0.9rem;margin-bottom:0;font-weight:300;">Three reasons why homesteaders nationwide choose us.</p>
+    <div class="why-grid">
+      <div class="why-card reveal reveal-delay-1">
+        <div class="why-num">01</div>
+        <span class="why-icon">🔍</span>
+        <h3 class="why-title">Vetted Suppliers</h3>
+        <p class="why-desc">We've done the research so you don't have to. Our Alibaba-synced shop connects you directly to proven, battle-tested off-grid manufacturers with verified track records.</p>
+      </div>
+      <div class="why-card reveal reveal-delay-2">
+        <div class="why-num">02</div>
+        <span class="why-icon">🌵</span>
+        <h3 class="why-title">Bakersfield Roots</h3>
+        <p class="why-desc">We understand the unique challenges of California land ownership and extreme climates firsthand — from the high desert to the Sierras.</p>
+      </div>
+      <div class="why-card reveal reveal-delay-3">
+        <div class="why-num">03</div>
+        <span class="why-icon">📦</span>
+        <h3 class="why-title">Direct-to-Land Shipping</h3>
+        <p class="why-desc">We skip the middleman warehouse and ship your infrastructure directly to your site — saving you money and time on every order.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <div class="contact-grid">
+      <div class="contact-left reveal from-left">
+        <p class="section-tag">Get In Touch</p>
+        <h2 class="section-headline">Ready to<br>Break<br><span style="color:var(--sand);">Ground?</span></h2>
+        <p>Have questions about products, shipping, or building your off-grid system? We're here to help you go from raw land to resilient living.</p>
+        <span class="contact-phone-label">Call or Text Anytime</span>
+        <a href="tel:6613693401" class="contact-phone">(661) 369-3401</a>
+        <a href="mailto:info@terranovaoffgrid.com" style="color:var(--sand);font-size:0.85rem;text-decoration:none;display:block;margin-bottom:2rem;transition:color 0.3s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--sand)'">info@terranovaoffgrid.com</a>
+        <p style="font-size:0.8rem;color:rgba(248,245,240,0.35);line-height:1.8;">
+          TerraNova Off-Grid Solutions<br>
+          Bakersfield, CA<br>
+          Serving Pioneers Nationwide
+        </p>
+        <!-- Map-style accent -->
+        <div style="margin-top:2rem;padding:1rem;border:1px solid rgba(45,90,39,0.4);border-radius:4px;background:rgba(45,90,39,0.08);font-size:0.75rem;color:rgba(248,245,240,0.4);letter-spacing:0.05em;">
+          🗺️ &nbsp; 35.3733° N, 119.0187° W — Kern County, CA
+        </div>
+      </div>
+      <div class="reveal from-right">
+        <div class="contact-form">
+          <h3 style="font-family:'Playfair Display',serif;font-size:1.3rem;margin-bottom:1.5rem;color:var(--sand);">Send Us a Message</h3>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="fname" placeholder="John Homesteader">
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="femail" placeholder="you@yourdomain.com">
+          </div>
+          <div class="form-group">
+            <label>Phone (optional)</label>
+            <input type="tel" id="fphone" placeholder="(555) 000-0000">
+          </div>
+          <div class="form-group">
+            <label>I'm interested in</label>
+            <select id="finterest">
+              <option value="">Select a category...</option>
+              <option>Solar & Power Systems</option>
+              <option>Water & Sanitation</option>
+              <option>Climate Control</option>
+              <option>Full Homestead Package</option>
+              <option>Something else</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Message</label>
+            <textarea id="fmessage" placeholder="Tell us about your land and what you need..."></textarea>
+          </div>
+          <button class="form-submit" onclick="submitForm()">Send Message →</button>
+          <div class="form-success" id="formSuccess">✓ Message received! We'll reach out within 24 hours.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="nav-logo" style="margin-bottom:1rem;display:flex;align-items:center;gap:0.8rem;">
+        <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:32px;height:32px">
+          <polygon points="30,4 52,42 8,42" stroke="#2D5A27" stroke-width="2.5" fill="none"/>
+          <line x1="30" y1="42" x2="30" y2="56" stroke="#2D5A27" stroke-width="3"/>
+          <circle cx="30" cy="20" r="2.5" fill="#D2B48C"/>
+          <line x1="30" y1="20" x2="22" y2="28" stroke="#D2B48C" stroke-width="1.5"/>
+          <line x1="30" y1="20" x2="38" y2="28" stroke="#2D5A27" stroke-width="1.5"/>
+          <circle cx="22" cy="28" r="2" fill="#2D5A27"/>
+          <circle cx="38" cy="28" r="2" fill="#2D5A27"/>
+        </svg>
+        <span class="nav-logo-text">Terra<span>Nova</span> <span style="font-size:0.9rem;color:rgba(248,245,240,0.5);">OFF-GRID</span></span>
+      </div>
+      <p>Providing the foundational infrastructure for modern homesteading. Solar, sanitation, and climate control for those who choose the path of independence.</p>
+      <div class="footer-socials">
+        <a href="#" class="social-btn" title="Instagram">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a href="#" class="social-btn" title="Facebook">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        </a>
+        <a href="#" class="social-btn" title="YouTube">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.97C18.88 4 12 4 12 4s-6.88 0-8.59.45A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.97C5.12 20 12 20 12 20s6.88 0 8.59-.45a2.78 2.78 0 0 0 1.96-1.97A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Products</h4>
+      <ul>
+        <li><a href="#shop">Solar Arrays</a></li>
+        <li><a href="#shop">Battery Storage</a></li>
+        <li><a href="#shop">Composting Toilets</a></li>
+        <li><a href="#shop">Outdoor Showers</a></li>
+        <li><a href="#shop">AC Units</a></li>
+        <li><a href="#shop">Ventilation</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <ul>
+        <li><a href="#about">About Us</a></li>
+        <li><a href="#why">Why TerraNova</a></li>
+        <li><a href="#contact">Contact</a></li>
+        <li><a href="https://www.alibaba.com" target="_blank">Alibaba Store ↗</a></li>
+        <li><a href="#contact">Shipping Info</a></li>
+        <li><a href="#contact">Returns</a></li>
+      </ul>
+      <div style="margin-top:2rem;">
+        <p style="font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:rgba(210,180,140,0.7);margin-bottom:0.5rem;">Call Us</p>
+        <a href="tel:6613693401" style="color:var(--white);text-decoration:none;font-family:'Bebas Neue',sans-serif;font-size:1.3rem;letter-spacing:0.05em;">(661) 369-3401</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 TerraNova Off-Grid. All Rights Reserved. | Bakersfield, CA</p>
+    <p>Built for the Bold. <span style="color:var(--sand);">♦</span></p>
+  </div>
+</footer>
+
+<script>
+  // CURSOR
+  const cursor = document.getElementById('cursor');
+  const cursorRing = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top = my + 'px';
+  });
+
+  function animateRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    cursorRing.style.left = rx + 'px';
+    cursorRing.style.top = ry + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  document.querySelectorAll('a, button, .product-card, .cat-btn').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.width = '20px';
+      cursor.style.height = '20px';
+      cursor.style.background = 'var(--green)';
+      cursorRing.style.width = '50px';
+      cursorRing.style.height = '50px';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.width = '12px';
+      cursor.style.height = '12px';
+      cursor.style.background = 'var(--sand)';
+      cursorRing.style.width = '36px';
+      cursorRing.style.height = '36px';
+    });
+  });
+
+  // NAVBAR SCROLL
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 80);
+  });
+
+  // MOBILE NAV
+  function toggleMobileNav() {
+    document.getElementById('mobileNav').classList.toggle('open');
+  }
+
+  // SCROLL REVEAL — Intersection Observer
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        // counter animation for stats
+        const num = entry.target.querySelector('[data-count]');
+        if (num) animateCount(num);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  revealEls.forEach(el => observer.observe(el));
+
+  // COUNTER ANIMATION
+  function animateCount(el) {
+    const target = parseInt(el.dataset.count);
+    const suffix = el.dataset.count == '98' ? '%' : '+';
+    let current = 0;
+    const step = target / 60;
+    const timer = setInterval(() => {
+      current += step;
+      if (current >= target) {
+        current = target;
+        clearInterval(timer);
+      }
+      el.textContent = Math.floor(current) + suffix;
+    }, 16);
+  }
+
+  // PRODUCT FILTER
+  function filterProducts(category, btn) {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    document.querySelectorAll('.product-card').forEach(card => {
+      if (category === 'all' || card.dataset.category === category) {
+        card.style.display = '';
+        card.style.animation = 'floatUp 0.5s ease forwards';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  // CONTACT FORM
+  function submitForm() {
+    const name = document.getElementById('fname').value.trim();
+    const email = document.getElementById('femail').value.trim();
+    const message = document.getElementById('fmessage').value.trim();
+
+    if (!name || !email) {
+      showToast('⚠ Please fill in your name and email.');
+      return;
+    }
+    if (!email.includes('@')) {
+      showToast('⚠ Please enter a valid email address.');
+      return;
+    }
+
+    // Simulate submission
+    const btn = document.querySelector('.form-submit');
+    btn.textContent = 'Sending...';
+    btn.style.opacity = '0.7';
+
+    setTimeout(() => {
+      btn.textContent = '✓ Sent!';
+      document.getElementById('formSuccess').style.display = 'block';
+      showToast('✓ Message sent! We\'ll be in touch soon.');
+      // Reset after delay
+      setTimeout(() => {
+        document.getElementById('fname').value = '';
+        document.getElementById('femail').value = '';
+        document.getElementById('fphone').value = '';
+        document.getElementById('fmessage').value = '';
+        document.getElementById('finterest').value = '';
+        btn.textContent = 'Send Message →';
+        btn.style.opacity = '1';
+        document.getElementById('formSuccess').style.display = 'none';
+      }, 4000);
+    }, 1200);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3500);
+  }
+
+  // SMOOTH ANCHOR SCROLL
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Prevent splash from blocking scroll after exit
+  setTimeout(() => {
+    document.getElementById('splash').style.display = 'none';
+    document.body.style.cursor = 'none';
+  }, 4200);
+</script>
+</body>
+</html>
